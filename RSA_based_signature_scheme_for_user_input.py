@@ -1,68 +1,46 @@
-import math
+
 import hashlib
+import math
 
-# Find GCD
-def gcd(a, b):
-    while b:
-        a, b = b, a % b
-    return a
+# Step 1: Take prime numbers from user
+p = int(input("Enter first prime number: "))
+q = int(input("Enter second prime number: "))
 
-# Modular inverse
-def mod_inverse(e, phi):
-    for d in range(1, phi):
-        if (e * d) % phi == 1:
-            return d
-
-# ---------------- RSA KEY GENERATION ----------------
-
-# Small primes used for demonstration
-p = 61
-q = 53
-
+# Step 2: Calculate n and phi
 n = p * q
-phi = (p - 1) * (q - 1)
+phi = (p - 1) * (q - 1) #eulers totient function
 
-# Choose public exponent
-e = 17
+# Step 3: Take public exponent from user
+e = int(input("Enter public exponent e: "))
 
-if gcd(e, phi) != 1:
+if math.gcd(e, phi) != 1:
     print("Invalid value of e")
     exit()
 
-# Calculate private exponent
-d = mod_inverse(e, phi)
+# Step 4: Calculate private exponent
+d = pow(e, -1, phi)
 
-print("Public Key :", (e, n))
+print("Public Key:", (e, n))
 print("Private Key:", (d, n))
 
-# ---------------- USER INPUT ----------------
+# Step 5: Take message from user
+message = input("Enter message: ")
 
-message = input("\nEnter message: ")
-
-# Create SHA-256 hash of message
+# Step 6: Generate message hash
 hash_value = hashlib.sha256(message.encode()).hexdigest()
+hash_num = int(hash_value, 16) % n
 
-# Convert hash to integer
-hash_int = int(hash_value, 16) % n
+print("Message Hash:", hash_value)
 
-print("\nMessage Hash:", hash_value)
-
-# ---------------- SIGNATURE GENERATION ----------------
-
-# Signature = Hash^d mod n
-signature = pow(hash_int, d, n)
+# Step 7: Generate digital signature
+signature = pow(hash_num, d, n)
 
 print("Digital Signature:", signature)
 
-# ---------------- SIGNATURE VERIFICATION ----------------
-
-# Recover hash using public key
+# Step 8: Verify signature
 verified_hash = pow(signature, e, n)
 
-print("Recovered Hash:", verified_hash)
-print("Original Hash :", hash_int)
-
-if verified_hash == hash_int:
-    print("\nSignature Verified Successfully!")
+if verified_hash == hash_num:
+    print("Signature Verified Successfully!")
 else:
-    print("\nSignature Verification Failed!")
+    print("Signature Verification Failed!")
