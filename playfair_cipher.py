@@ -1,256 +1,101 @@
 
-# ============================================
-# PROJECT: PLAYFAIR CIPHER
-# Encryption and Decryption using Python
-# ============================================
-
-import string
+def clean(text):
+    text = text.upper().replace("J", "I")
+    return "".join(ch for ch in text if "A" <= ch <= "Z")
 
 
-# STEP 1: Clean the input text
-def clean_text(text):
-    text = text.upper()
-
-    # Keep only English alphabet letters
-    text = ''.join(ch for ch in text if ch in string.ascii_uppercase)
-
-    # In Playfair Cipher, I and J share one position
-    text = text.replace('J', 'I')
-
-    return text
-
-
-# STEP 2: Generate the 5x5 key matrix
-def generate_matrix(key):
-
-    key = clean_text(key)
-
-    if not key:
-        raise ValueError("Encryption key must contain letters.")
-
+def make_matrix(key):
     alphabet = "ABCDEFGHIKLMNOPQRSTUVWXYZ"
+    letters = ""
 
-    # Remove duplicate letters while preserving order
-    combined = key + alphabet
+    for ch in clean(key) + alphabet:
+        if ch not in letters:
+            letters += ch
 
-    unique_letters = ""
-
-    for char in combined:
-        if char not in unique_letters:
-            unique_letters += char
-
-    # Divide letters into 5 rows and 5 columns
     matrix = []
-
     for i in range(0, 25, 5):
-        matrix.append(list(unique_letters[i:i + 5]))
+        matrix.append(list(letters[i:i+5]))
 
     return matrix
 
 
-# STEP 3: Display the key matrix
-def display_matrix(matrix):
-
-    print("\nGenerated Playfair Key Matrix:")
-    print("-------------------------------")
-
-    for row in matrix:
-        print("  ".join(row))
-
-    print("-------------------------------")
-
-
-# STEP 4: Prepare plaintext into letter pairs
-def prepare_plaintext(text):
-
-    text = clean_text(text)
-
-    if not text:
-        raise ValueError("Please enter a message containing letters.")
-
-    pairs = []
+def prepare(text):
+    text = clean(text)
+    result = ""
     i = 0
 
     while i < len(text):
+        a = text[i]
+        filler = "Q" if a == "X" else "X"
 
-        first = text[i]
-
-        # Select a filler different from the current letter
-        filler = 'Q' if first == 'X' else 'X'
-
-        if i + 1 >= len(text):
-            # Odd number of letters: add filler
-            second = filler
+        if i + 1 == len(text) or a == text[i+1]:
+            b = filler
             i += 1
-
-        elif text[i] == text[i + 1]:
-            # Duplicate letters: insert filler
-            second = filler
-            i += 1
-
         else:
-            second = text[i + 1]
+            b = text[i+1]
             i += 2
 
-        pairs.append(first + second)
-
-    return ''.join(pairs)
-
-
-# STEP 5: Find the position of every letter
-def get_positions(matrix):
-
-    positions = {}
-
-    for row in range(5):
-        for col in range(5):
-            positions[matrix[row][col]] = (row, col)
-
-    return positions
-
-
-# STEP 6: Encrypt or decrypt letter pairs
-def process_text(text, matrix, mode):
-
-    positions = get_positions(matrix)
-
-    result = ""
-
-    # +1 for encryption, -1 for decryption
-    direction = 1 if mode == "encrypt" else -1
-
-    for i in range(0, len(text), 2):
-
-        first = text[i]
-        second = text[i + 1]
-
-        row1, col1 = positions[first]
-        row2, col2 = positions[second]
-
-        # RULE 1: Both letters are in the same row
-        if row1 == row2:
-
-            new_col1 = (col1 + direction) % 5
-            new_col2 = (col2 + direction) % 5
-
-            result += matrix[row1][new_col1]
-            result += matrix[row2][new_col2]
-
-        # RULE 2: Both letters are in the same column
-        elif col1 == col2:
-
-            new_row1 = (row1 + direction) % 5
-            new_row2 = (row2 + direction) % 5
-
-            result += matrix[new_row1][col1]
-            result += matrix[new_row2][col2]
-
-        # RULE 3: Rectangle rule
-        else:
-
-            result += matrix[row1][col2]
-            result += matrix[row2][col1]
+        result += a + b
 
     return result
 
 
-# STEP 7: Encryption function
-def encrypt(plaintext, matrix):
-
-    prepared_text = prepare_plaintext(plaintext)
-
-    ciphertext = process_text(
-        prepared_text, matrix, "encrypt"
-    )
-
-    return prepared_text, ciphertext
+def find(matrix, letter):
+    for row in range(5):
+        for col in range(5):
+            if matrix[row][col] == letter:
+                return row, col
 
 
-# STEP 8: Decryption function
-def decrypt(ciphertext, matrix):
+def playfair(text, matrix, mode):
+    result = ""
+    shift = 1 if mode == "E" else -1
 
-    ciphertext = clean_text(ciphertext)
+    for i in range(0, len(text), 2):
+        a, b = text[i], text[i+1]
 
-    if not ciphertext:
-        raise ValueError("Please enter valid ciphertext.")
+        r1, c1 = find(matrix, a)
+        r2, c2 = find(matrix, b)
 
-    if len(ciphertext) % 2 != 0:
-        raise ValueError(
-            "Ciphertext must contain an even number of letters."
-        )
+        if r1 == r2:
+            a = matrix[r1][(c1 + shift) % 5]
+            b = matrix[r2][(c2 + shift) % 5]
 
-    plaintext = process_text(
-        ciphertext, matrix, "decrypt"
-    )
-
-    return plaintext
-
-
-# STEP 9: Main menu
-def main():
-
-    while True:
-
-        print("\n================================")
-        print("       PLAYFAIR CIPHER")
-        print("================================")
-        print("1. Encrypt Message")
-        print("2. Decrypt Message")
-        print("3. Exit")
-        print("================================")
-
-        choice = input("Enter your choice (1-3): ").strip()
-
-        if choice == '1':
-
-            key = input("Enter encryption key: ")
-            message = input("Enter message to encrypt: ")
-
-            try:
-                matrix = generate_matrix(key)
-
-                display_matrix(matrix)
-
-                prepared, encrypted = encrypt(message, matrix)
-
-                print("\nPrepared Plaintext:", prepared)
-                print("Encrypted Message :", encrypted)
-
-            except ValueError as error:
-                print("\nError:", error)
-
-        elif choice == '2':
-
-            key = input("Enter decryption key: ")
-            ciphertext = input("Enter ciphertext: ")
-
-            try:
-                matrix = generate_matrix(key)
-
-                display_matrix(matrix)
-
-                decrypted = decrypt(ciphertext, matrix)
-
-                print("\nDecrypted Message:", decrypted)
-                print(
-                    "\nNote: Remove padding X/Q characters "
-                    "manually where appropriate."
-                )
-
-            except ValueError as error:
-                print("\nError:", error)
-
-        elif choice == '3':
-
-            print("\nThank you for using Playfair Cipher!")
-            print("Exiting program...")
-            break
+        elif c1 == c2:
+            a = matrix[(r1 + shift) % 5][c1]
+            b = matrix[(r2 + shift) % 5][c2]
 
         else:
+            a = matrix[r1][c2]
+            b = matrix[r2][c1]
 
-            print("\nInvalid choice! Please select 1, 2, or 3.")
+        result += a + b
+
+    return result
 
 
-# STEP 10: Run the application
-if __name__ == "__main__":
-    main()
+key = input("Enter key: ")
+matrix = make_matrix(key)
+
+print("\nPlayfair Matrix:")
+for row in matrix:
+    print(" ".join(row))
+
+choice = input("\nE for Encrypt, D for Decrypt: ").upper()
+
+if choice == "E":
+    message = input("Enter message: ")
+    message = prepare(message)
+    print("Prepared Text:", message)
+    print("Encrypted Text:", playfair(message, matrix, "E"))
+
+elif choice == "D":
+    message = clean(input("Enter encrypted text: "))
+    if len(message) % 2 == 0:
+        print("Decrypted Text:", playfair(message, matrix, "D"))
+        print("Remove filler X/Q manually if needed.")
+    else:
+        print("Invalid ciphertext length.")
+
+else:
+    print("Invalid choice.")
